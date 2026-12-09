@@ -1,0 +1,51 @@
+name: Daily stock model run
+
+on:
+  schedule:
+    # GitHub cron runs in UTC. 10:00 AM Central = 16:00 UTC (CST, winter) or 15:00 UTC (CDT, summer).
+    # Both are listed; the "Time guard" step below skips whichever one isn't 10 AM Central.
+    - cron: "0 15 * * 1-5"
+    - cron: "0 16 * * 1-5"
+  workflow_dispatch:   # lets you run it manually from the Actions tab
+
+jobs:
+  run-model:
+    # Your script reads C:\Users\...\local_stocks.sqlite, so it must run on your own Windows machine
+    runs-on: [self-hosted, windows]
+    timeout-minutes: 15
+    env:
+      # Add these in repo Settings > Secrets and variables > Actions (never commit real keys)
+      ALPACA_API_KEY: ${{ secrets.API_KEY }}
+      ALPACA_API_SECRET: ${{ secrets.API_SECRET }}
+      ALPACA_BASE_URL: https://paper-api.alpaca.markets/v2
+
+    steps:
+      - name: Time guard (only continue at 10 AM Central)
+        id: guard
+        shell: pwsh
+        run: |
+          $ct = [System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId((Get-Date).ToUniversalTime(), "Central Standard Time")
+          Write-Host "Central time now: $ct"
+          if ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch" -or $ct.Hour -eq 10) {
+            "run=true" >> $env:GITHUB_OUTPUT
+          } else {
+            "run=false" >> $env:GITHUB_OUTPUT
+          }
+
+      - name: Check out repo
+        if: steps.guard.outputs.run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        if: steps.guard.outputs.run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        if: steps.guard.outputs.run == 'true'
+        run: pip install numpy pandas requests
+
+      - name: Run model and trade
+        if: steps.guard.outputs.run == 'true'
+        run: python trade.py
