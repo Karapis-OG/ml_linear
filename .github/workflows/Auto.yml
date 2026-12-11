@@ -48,4 +48,4 @@ jobs:
 
       - name: Run model and trade
         if: steps.guard.outputs.run == 'true'
-        run: python linear_regression.py   # <-- change to your script's filename
+        run: python trade.py   # <-- change to your script's filename

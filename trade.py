@@ -15,7 +15,7 @@ import numpy as np
 import requests
 
 # Your model file (rename if yours is called something else)
-import linear_regression as lr
+import stock_linear_regression as lr
 
 THRESHOLD = 0.002      # only buy if predicted return > 0.2%
 NOTIONAL_USD = 100     # dollars per trade

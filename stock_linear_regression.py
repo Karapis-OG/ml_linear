@@ -9,7 +9,8 @@ import pandas as pd
 
 import sqlite3
 
-DB_PATH = r"C:\Users\S1749766\Downloads\ml_linear\local_stocks.sqlite"
+from pathlib import Path
+DB_PATH = Path(__file__).resolve().parent / "local_stocks.sqlite"
 TICKER = "ASND"          # change to any ticker in your database
 TABLE = None             # None = auto-detect the first table with 7 columns
 
