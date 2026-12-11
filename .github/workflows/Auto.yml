@@ -11,7 +11,7 @@ on:
 jobs:
   run-model:
     # Your script reads C:\Users\...\local_stocks.sqlite, so it must run on your own Windows machine
-    runs-on: [self-hosted, windows]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       # Add these in repo Settings > Secrets and variables > Actions (never commit real keys)
