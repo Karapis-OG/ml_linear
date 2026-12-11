@@ -15,7 +15,7 @@ import numpy as np
 import requests
 
 # Your model file (rename if yours is called something else)
-import stock_linear_regression as lr
+import linear_regression as lr
 
 THRESHOLD = 0.002      # only buy if predicted return > 0.2%
 NOTIONAL_USD = 100     # dollars per trade
@@ -55,7 +55,14 @@ def predict_tomorrow() -> float:
 
 
 def main():
-    clock = api("GET", "/clock").json()
+    print(f"Using base URL: {BASE}")
+    r = api("GET", "/clock")
+    if r.status_code != 200:
+        print(f"Alpaca /clock failed: HTTP {r.status_code}")
+        print(f"Response body: {r.text[:500]!r}")
+        print("Check ALPACA_BASE_URL (should end in /v2) and that the API key/secret secrets are set and correct.")
+        sys.exit(1)
+    clock = r.json()
     if not clock.get("is_open"):
         print("Market is closed, no trade.")
         return
