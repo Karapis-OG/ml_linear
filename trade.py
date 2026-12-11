@@ -23,8 +23,8 @@ DRY_RUN = os.getenv("DRY_RUN", "0") == "1"
 
 BASE = os.environ.get("ALPACA_BASE_URL", "https://paper-api.alpaca.markets/v2").rstrip("/")
 HEADERS = {
-    "APCA-API-KEY-ID": os.environ["API_KEY"],
-    "APCA-API-SECRET-KEY": os.environ["API_SECRET"],
+    "APCA-API-KEY-ID": os.environ["ALPACA_API_KEY"],
+    "APCA-API-SECRET-KEY": os.environ["ALPACA_API_SECRET"],
 }
 
 

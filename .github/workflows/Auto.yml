@@ -15,8 +15,8 @@ jobs:
     timeout-minutes: 15
     env:
       # Add these in repo Settings > Secrets and variables > Actions (never commit real keys)
-      ALPACA_API_KEY: ${{ secrets.API_KEY }}
-      ALPACA_API_SECRET: ${{ secrets.API_SECRET }}
+      ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
+      ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
       ALPACA_BASE_URL: https://paper-api.alpaca.markets/v2
 
     steps:
