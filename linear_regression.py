@@ -1,48 +1,37 @@
-"""Basic linear regression on stock data.
+"""Basic linear regression on daily stock data pulled from Alpaca.
 
 Predicts the NEXT day's return from a few simple features built from past data.
-Only edit load_data() so it returns your data; everything else is ready to run.
+Reads ALPACA_API_KEY and ALPACA_API_SECRET from the environment.
+Run directly (python linear_regression.py) to print backtest results.
 """
+import os
+from datetime import datetime
+
 import numpy as np
 import pandas as pd
+from alpaca.data.historical import StockHistoricalDataClient
+from alpaca.data.requests import StockBarsRequest
+from alpaca.data.timeframe import TimeFrame
 
-
-import sqlite3
-
-from pathlib import Path
-DB_PATH = Path(__file__).resolve().parent / "local_stocks.sqlite"
-TICKER = "ASND"          # change to any ticker in your database
-TABLE = None             # None = auto-detect the first table with 7 columns
+TICKER = "ASND"                 # change to the ticker you want to trade
+START = datetime(2023, 1, 1)    # how far back to pull history
+FEATURES = ["ret_1d", "ret_5d", "ma_ratio", "vol_chg", "volatility"]
 
 
 def load_data() -> pd.DataFrame:
-    """Load intraday bars from SQLite and roll them up to one row per trading day.
-
-    Assumes column order: ticker, timestamp, open, high, low, close, volume.
-    """
-    with sqlite3.connect(DB_PATH) as conn:
-        table = TABLE
-        if table is None:
-            for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type='table'"):
-                if len(conn.execute(f'PRAGMA table_info("{name}")').fetchall()) == 7:
-                    table = name
-                    break
-        if table is None:
-            raise RuntimeError("No 7-column table found; set TABLE manually")
-        raw = pd.read_sql_query(f'SELECT * FROM "{table}"', conn)
-
-    raw.columns = ["ticker", "timestamp", "open", "high", "low", "close", "volume"]
-    raw = raw[raw["ticker"] == TICKER].copy()
-    if raw.empty:
-        raise RuntimeError(f"No rows for ticker {TICKER!r}")
-
-    # Timestamps are UTC; convert to US market time so each bar lands on the right day
-    ts = pd.to_datetime(raw["timestamp"], utc=True).dt.tz_convert("America/New_York")
-    raw["date"] = ts.dt.tz_localize(None).dt.normalize()
-    raw = raw.assign(_ts=ts).sort_values("_ts")
-
-    daily = raw.groupby("date").agg(close=("close", "last"), volume=("volume", "sum"))
-    return daily.reset_index()
+    """Return a DataFrame with columns: date, close, volume (one row per day)."""
+    client = StockHistoricalDataClient(
+        os.environ["ALPACA_API_KEY"], os.environ["ALPACA_API_SECRET"]
+    )
+    req = StockBarsRequest(
+        symbol_or_symbols=TICKER,
+        timeframe=TimeFrame.Day,
+        start=START,
+        feed="iex",   # free accounts can't use the full SIP feed on recent data
+    )
+    df = client.get_stock_bars(req).df.reset_index()
+    df["date"] = pd.to_datetime(df["timestamp"]).dt.tz_localize(None).dt.normalize()
+    return df[["date", "close", "volume"]]
 
 
 def build_features(df: pd.DataFrame) -> pd.DataFrame:
@@ -55,9 +44,6 @@ def build_features(df: pd.DataFrame) -> pd.DataFrame:
     # Target: tomorrow's return (shift -1 so each row predicts the next day)
     df["target"] = df["ret_1d"].shift(-1)
     return df.replace([np.inf, -np.inf], np.nan).dropna()
-
-
-FEATURES = ["ret_1d", "ret_5d", "ma_ratio", "vol_chg", "volatility"]
 
 
 def fit_ols(X: np.ndarray, y: np.ndarray) -> np.ndarray:

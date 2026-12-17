@@ -6,6 +6,7 @@ Long-only logic:
   - otherwise do nothing
 
 Reads ALPACA_API_KEY, ALPACA_API_SECRET, ALPACA_BASE_URL from the environment.
+ALPACA_BASE_URL is optional and defaults to the paper-trading URL.
 Set DRY_RUN=1 to print the decision without sending an order.
 """
 import os
@@ -14,23 +15,22 @@ import sys
 import numpy as np
 import requests
 
-# Your model file (rename if yours is called something else)
 import linear_regression as lr
 
 THRESHOLD = 0.002      # only buy if predicted return > 0.2%
 NOTIONAL_USD = 100     # dollars per trade
 DRY_RUN = os.getenv("DRY_RUN", "0") == "1"
 
-BASE = os.environ.get("ALPACA_BASE_URL", "https://paper-api.alpaca.markets/v2").rstrip("/")
+# "or" (not a get default) so an empty ALPACA_BASE_URL also falls back to paper
+BASE = (os.environ.get("ALPACA_BASE_URL") or "https://paper-api.alpaca.markets/v2").rstrip("/")
 HEADERS = {
-    "APCA-API-KEY-ID": os.environ["ALPACA_API_KEY"],
-    "APCA-API-SECRET-KEY": os.environ["ALPACA_API_SECRET"],
+    "APCA-API-KEY-ID": os.environ["ALPACA_API_KEY"].strip(),
+    "APCA-API-SECRET-KEY": os.environ["ALPACA_API_SECRET"].strip(),
 }
 
 
 def api(method, path, **kwargs):
-    r = requests.request(method, f"{BASE}{path}", headers=HEADERS, timeout=30, **kwargs)
-    return r
+    return requests.request(method, f"{BASE}{path}", headers=HEADERS, timeout=30, **kwargs)
 
 
 def predict_tomorrow() -> float:
@@ -55,8 +55,12 @@ def predict_tomorrow() -> float:
 
 
 def main():
+    print("BASE:", BASE, "| DRY_RUN:", DRY_RUN)
     r = api("GET", "/clock")
-    print(r.status_code, r.text[:300])
+    print("clock:", r.status_code, r.text[:300])
+    if r.status_code != 200:
+        print("Could not reach Alpaca (check keys and ALPACA_BASE_URL).")
+        sys.exit(1)
     clock = r.json()
 
     if not clock.get("is_open"):
@@ -65,6 +69,8 @@ def main():
 
     pred = predict_tomorrow()
     print(f"{lr.TICKER}: predicted next-day return {pred:.4%}")
+
+    pos = api("GET", f"/positions/{lr.TICKER}")
     has_position = pos.status_code == 200
 
     if pred > THRESHOLD and not has_position:
@@ -78,9 +84,11 @@ def main():
         print(f"BUY ${NOTIONAL_USD} of {lr.TICKER}")
     elif pred < 0 and has_position:
         print(f"CLOSE position in {lr.TICKER}")
-        if not DRY_RUN:
-            r = api("DELETE", f"/positions/{lr.TICKER}")
-            print(r.status_code, r.text)
+        if DRY_RUN:
+            print("DRY_RUN set, position not closed.")
+            return
+        r = api("DELETE", f"/positions/{lr.TICKER}")
+        print(r.status_code, r.text)
         return
     else:
         print("No action.")
