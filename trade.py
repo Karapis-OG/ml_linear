@@ -17,7 +17,7 @@ import requests
 
 import linear_regression as lr
 
-THRESHOLD = 0.002      # only buy if predicted return > 0.2%
+THRESHOLD = 0.0        # TEMPORARY test value (buys on any positive prediction); set back to 0.002 afterwards
 NOTIONAL_USD = 100     # dollars per trade
 DRY_RUN = os.getenv("DRY_RUN", "0") == "1"
 

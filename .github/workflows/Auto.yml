@@ -17,7 +17,7 @@ jobs:
       ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
       ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
       ALPACA_BASE_URL: https://paper-api.alpaca.markets/v2
-      DRY_RUN: "1"   # prints the decision but sends no orders; delete this line to trade for real
+      
 
     steps:
       - name: Time guard (only continue at 10 AM Central)
