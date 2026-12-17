@@ -55,15 +55,16 @@ def predict_tomorrow() -> float:
 
 
 def main():
-    clock = api("GET", "/clock").json()
+    r = api("GET", "/clock")
+    print(r.status_code, r.text[:300])
+    clock = r.json()
+
     if not clock.get("is_open"):
         print("Market is closed, no trade.")
         return
 
     pred = predict_tomorrow()
     print(f"{lr.TICKER}: predicted next-day return {pred:.4%}")
-
-    pos = api("GET", f"/positions/{lr.TICKER}")
     has_position = pos.status_code == 200
 
     if pred > THRESHOLD and not has_position:
