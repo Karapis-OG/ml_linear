@@ -10,7 +10,6 @@ on:
 
 jobs:
   run-model:
-    # Your script reads C:\Users\...\local_stocks.sqlite, so it must run on your own Windows machine
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -18,6 +17,7 @@ jobs:
       ALPACA_API_KEY: ${{ secrets.ALPACA_API_KEY }}
       ALPACA_API_SECRET: ${{ secrets.ALPACA_API_SECRET }}
       ALPACA_BASE_URL: https://paper-api.alpaca.markets/v2
+      DRY_RUN: "1"   # prints the decision but sends no orders; delete this line to trade for real
 
     steps:
       - name: Time guard (only continue at 10 AM Central)
@@ -44,8 +44,8 @@ jobs:
 
       - name: Install dependencies
         if: steps.guard.outputs.run == 'true'
-        run: pip install numpy pandas requests
+        run: pip install alpaca-py numpy pandas requests
 
       - name: Run model and trade
         if: steps.guard.outputs.run == 'true'
-        run: python trade.py   # <-- change to your script's filename
+        run: python trade.py
